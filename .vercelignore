@@ -1,0 +1,9 @@
+.local/
+.env*
+.openai/
+dist/
+drizzle/
+scripts/
+node_modules/
+.DS_Store
+site.tar.gz

@@ -1,0 +1,17 @@
+{
+  "name": "portfolio-manasvin",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "dev": "node --watch-path=public --watch-path=worker --watch-path=scripts scripts/local.mjs",
+    "start": "node scripts/local.mjs",
+    "build": "node scripts/build.mjs && node scripts/validate-artifact.mjs",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@vercel/blob": "^3.0.0"
+  }
+}

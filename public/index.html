@@ -1,0 +1,1183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Manasvin Surya — LLM Inference &amp; ML Engineering</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&family=IBM+Plex+Mono:ital,wght@0,400;0,500;1,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <style>
+    :root {
+      --bg: #fcf9f5;
+      --ink: #2c2a29;
+      --ink-muted: #7a7672;
+      --claude-orange: #d97757;
+      --spring: cubic-bezier(0.22, 1, 0.36, 1);
+      --bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--ink);
+      font-family: 'IBM Plex Mono', monospace;
+      overflow: hidden;
+      width: 100vw;
+      height: 100vh;
+      user-select: none;
+    }
+
+    #canvas {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    .desk-item {
+      position: absolute;
+      transition: transform 0.85s var(--spring), opacity 0.6s ease, left 0.85s var(--spring), top 0.85s var(--spring);
+      will-change: transform, left, top, opacity;
+    }
+
+    /* =========================================
+       CENTER HERO TYPOGRAPHY
+       ========================================= */
+    .hero-text {
+      z-index: 30;
+      text-align: center;
+      width: 520px;
+      pointer-events: none;
+    }
+
+    .hero-text h1 {
+      font-family: 'Caveat', cursive;
+      font-size: 4.5rem;
+      font-weight: 500;
+      line-height: 1;
+      margin-bottom: 14px;
+      color: #2b2927;
+    }
+
+    .hero-text .role {
+      font-size: 0.95rem;
+      font-weight: 500;
+      color: #4a4744;
+      margin-bottom: 4px;
+    }
+
+    .hero-text .grammar {
+      font-size: 0.72rem;
+      color: var(--ink-muted);
+      margin-bottom: 18px;
+    }
+
+    .hero-text .bio {
+      font-size: 0.85rem;
+      line-height: 1.6;
+      color: #4a4744;
+    }
+
+    /* =========================================
+       MODE SWITCHER (BOTTOM CENTER)
+       ========================================= */
+    .mode-dock {
+      position: fixed;
+      bottom: 32px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 100;
+      display: flex;
+      gap: 10px;
+      background: rgba(252, 249, 245, 0.85);
+      backdrop-filter: blur(8px);
+      padding: 6px;
+      border-radius: 14px;
+    }
+
+    .mode-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      border: 1.5px solid #e5e0d8;
+      background: #ffffff;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s ease;
+      color: #555;
+    }
+
+    .mode-btn:hover {
+      border-color: #b5afa6;
+      transform: translateY(-2px);
+    }
+
+    .mode-btn.active {
+      border-color: #3b82f6;
+      background: #eff6ff;
+      color: #2563eb;
+      box-shadow: 0 2px 8px rgba(37, 99, 235, 0.15);
+    }
+
+    .mode-btn svg {
+      width: 22px;
+      height: 22px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.6;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    /* =========================================
+       DESK COMPONENTS
+       ========================================= */
+
+    /* 1. Open Grid Notebook */
+    .notebook {
+      width: 450px;
+      height: 325px;
+      background: #f4f3ef;
+      border-radius: 4px;
+      box-shadow: 0 18px 40px rgba(0,0,0,0.08), inset 0 0 0 1px rgba(0,0,0,0.06);
+      z-index: 5;
+      background-image:
+        linear-gradient(to right, rgba(0,0,0,0.04) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(0,0,0,0.04) 1px, transparent 1px);
+      background-size: 16px 16px;
+    }
+
+    .notebook::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 0;
+      bottom: 0;
+      width: 24px;
+      transform: translateX(-50%);
+      background: linear-gradient(90deg, rgba(0,0,0,0) 0%, rgba(0,0,0,0.07) 50%, rgba(0,0,0,0) 100%);
+    }
+
+    /* 2. Coffee Ring Stain */
+    .coffee-stain {
+      width: 125px;
+      height: 125px;
+      border-radius: 50%;
+      border: 6px solid rgba(150, 82, 35, 0.42);
+      box-shadow: inset 0 0 8px rgba(150, 82, 35, 0.22), 0 0 4px rgba(150, 82, 35, 0.18);
+      z-index: 8;
+      pointer-events: none;
+    }
+
+    .coffee-stain::before {
+      content: "";
+      position: absolute;
+      top: 6px; left: 8px; right: 4px; bottom: 4px;
+      border-radius: 50%;
+      border: 2px solid rgba(120, 60, 20, 0.32);
+    }
+
+    /* 3. San Francisco Skyline Sketch Card */
+    .sf-sketch {
+      width: 220px;
+      background: #f3ece0;
+      padding: 14px 14px 10px;
+      border-radius: 3px;
+      box-shadow: 0 10px 24px rgba(0,0,0,0.09), inset 0 0 0 1px rgba(120, 100, 75, 0.15);
+      z-index: 16;
+      cursor: pointer;
+    }
+
+    .sf-sketch::before {
+      /* Washi tape strip */
+      content: "";
+      position: absolute;
+      top: -10px;
+      left: 50%;
+      transform: translateX(-50%) rotate(-2deg);
+      width: 58px;
+      height: 18px;
+      background: rgba(217, 119, 87, 0.35);
+      backdrop-filter: blur(2px);
+    }
+
+    .sf-caption {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 6px;
+      font-size: 0.62rem;
+      color: #6b5f52;
+      border-top: 1px dashed rgba(107, 95, 82, 0.3);
+      padding-top: 5px;
+    }
+
+    .sf-coords {
+      opacity: 0.65;
+      transition: opacity 0.2s ease, color 0.2s ease;
+    }
+
+    .sf-sketch:hover .sf-coords {
+      opacity: 1;
+      color: var(--claude-orange);
+    }
+
+    /* 4. Claude Code / LLM Inference Terminal */
+    .terminal-card {
+      width: 255px;
+      background: #18181b;
+      color: #e4e4e7;
+      border-radius: 12px;
+      box-shadow: 0 16px 34px rgba(0,0,0,0.18);
+      border: 1px solid #2e2e34;
+      overflow: hidden;
+      z-index: 22;
+      cursor: pointer;
+    }
+
+    .terminal-bar {
+      background: #232329;
+      padding: 8px 12px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      border-bottom: 1px solid #2e2e34;
+    }
+
+    .dot { width: 9px; height: 9px; border-radius: 50%; }
+    .dot.r { background: #ff5f56; }
+    .dot.y { background: #ffbd2e; }
+    .dot.g { background: #27c93f; }
+
+    .terminal-title {
+      margin-left: 6px;
+      font-size: 0.64rem;
+      color: #a1a1aa;
+    }
+
+    .terminal-body {
+      padding: 12px 14px;
+      font-size: 0.68rem;
+      line-height: 1.55;
+    }
+
+    .term-prompt { color: var(--claude-orange); font-weight: 500; }
+    .term-dim { color: #71717a; }
+    .term-green { color: #4ade80; }
+
+    .cursor-blink {
+      display: inline-block;
+      width: 6px;
+      height: 11px;
+      background: var(--claude-orange);
+      vertical-align: middle;
+      margin-left: 2px;
+      animation: blink 1s step-end infinite;
+    }
+
+    @keyframes blink {
+      50% { opacity: 0; }
+    }
+
+    /* 5. Mechanical 2x2 Macro Pad */
+    .macropad {
+      width: 116px;
+      padding: 10px;
+      background: #e5e2dc;
+      border-radius: 14px;
+      box-shadow: 0 12px 24px rgba(0,0,0,0.12), inset 0 -4px 0 #c8c3ba;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      z-index: 15;
+    }
+
+    .keycap {
+      height: 42px;
+      background: #faf9f6;
+      border-radius: 8px;
+      border: 1px solid #d6d2c9;
+      box-shadow: 0 4px 0 #c9c4ba;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Inter', sans-serif;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #3f3d3a;
+      cursor: pointer;
+      transition: transform 0.08s ease, box-shadow 0.08s ease;
+    }
+
+    .keycap.accent {
+      background: var(--claude-orange);
+      color: #fff;
+      border-color: #c26242;
+      box-shadow: 0 4px 0 #a85032;
+    }
+
+    .keycap:active,
+    .keycap.pressed {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #c9c4ba;
+    }
+
+    /* 6. Die-Cut Tech Stickers (Claude, Cursor, Python) */
+    .sticker {
+      background: #ffffff;
+      border-radius: 16px;
+      padding: 8px 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 8px 18px rgba(0,0,0,0.09), 0 0 0 3px #ffffff;
+      font-family: 'Inter', sans-serif;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: #222;
+      cursor: pointer;
+      z-index: 18;
+    }
+
+    .sticker:hover {
+      filter: drop-shadow(0 10px 16px rgba(0,0,0,0.12));
+    }
+
+    /* 7. Vinyl Record Player Card */
+    .vinyl-card {
+      width: 225px;
+      padding: 16px;
+      background: #ffffff;
+      border-radius: 14px;
+      box-shadow: 0 14px 32px rgba(0,0,0,0.07);
+      border: 1px solid rgba(0,0,0,0.05);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      z-index: 20;
+    }
+
+    .vinyl-disc {
+      width: 168px;
+      height: 168px;
+      border-radius: 50%;
+      background: repeating-radial-gradient(#141414 0, #141414 2px, #222 3px, #141414 4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 6px 16px rgba(0,0,0,0.25);
+      animation: spin 6s linear infinite;
+      animation-play-state: paused;
+    }
+
+    .vinyl-card:hover .vinyl-disc {
+      animation-play-state: running;
+    }
+
+    .vinyl-label {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      background: linear-gradient(125deg, #f3ebd9 50%, #c82333 50%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .vinyl-label::after {
+      content: "";
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #fff;
+    }
+
+    .vinyl-meta {
+      text-align: center;
+      font-size: 0.7rem;
+      color: var(--ink-muted);
+    }
+
+    .vinyl-meta strong {
+      display: block;
+      color: var(--ink);
+      font-size: 0.78rem;
+      margin: 2px 0;
+    }
+
+    @keyframes spin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    /* 8. Blue macOS Folder (Pop-out files on hover) */
+    .folder-widget {
+      width: 135px;
+      height: 120px;
+      cursor: pointer;
+      z-index: 24;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .folder-back {
+      position: relative;
+      width: 120px;
+      height: 88px;
+      background: #42b0f5;
+      border-radius: 8px;
+      margin-top: 10px;
+      box-shadow: 0 10px 20px rgba(40, 140, 220, 0.25);
+    }
+
+    .folder-back::before {
+      content: "";
+      position: absolute;
+      top: -10px;
+      left: 0;
+      width: 48px;
+      height: 14px;
+      background: #42b0f5;
+      border-radius: 6px 6px 0 0;
+    }
+
+    .pop-file {
+      position: absolute;
+      width: 56px;
+      height: 70px;
+      background: #fff;
+      border: 1px solid #d4d4d8;
+      border-radius: 5px;
+      top: 10px;
+      left: 32px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.12);
+      transition: transform 0.45s var(--bounce);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.52rem;
+      font-family: 'IBM Plex Mono', monospace;
+      color: #444;
+      font-weight: 500;
+    }
+
+    .folder-front {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      height: 76px;
+      background: linear-gradient(180deg, #6cc6ff 0%, #3aa7f0 100%);
+      border-radius: 7px;
+      border-top: 1px solid rgba(255,255,255,0.5);
+      transition: transform 0.35s var(--spring);
+      transform-origin: bottom;
+    }
+
+    .folder-widget:hover .folder-front { transform: perspective(300px) rotateX(-18deg); }
+    .folder-widget:hover .file-1 { transform: translate(-34px, -42px) rotate(-14deg); }
+    .folder-widget:hover .file-2 { transform: translate(0px, -54px) rotate(2deg); }
+    .folder-widget:hover .file-3 { transform: translate(34px, -40px) rotate(15deg); }
+
+    .folder-name {
+      margin-top: 8px;
+      font-family: 'Inter', sans-serif;
+      font-size: 0.72rem;
+      color: #333;
+      background: rgba(255,255,255,0.85);
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+
+    /* 9. Apple AirDrop Card */
+    .airdrop-card {
+      width: 155px;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(12px);
+      border-radius: 14px;
+      box-shadow: 0 14px 34px rgba(0,0,0,0.12);
+      border: 1px solid rgba(0,0,0,0.06);
+      overflow: hidden;
+      font-family: 'Inter', sans-serif;
+      cursor: pointer;
+      z-index: 26;
+    }
+
+    .airdrop-header {
+      padding: 10px 8px 6px;
+      text-align: center;
+    }
+
+    .airdrop-header strong { display: block; font-size: 0.72rem; color: #111; }
+    .airdrop-header span { font-size: 0.58rem; color: #666; }
+
+    .airdrop-preview {
+      width: 100%;
+      height: 100px;
+      background: linear-gradient(135deg, #f9a8d4 0%, #fb923c 45%, #ef4444 100%);
+      position: relative;
+    }
+
+    .airdrop-preview::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image: radial-gradient(rgba(255,255,255,0.35) 1px, transparent 0);
+      background-size: 4px 4px;
+      opacity: 0.4;
+    }
+
+    .airdrop-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      border-top: 1px solid #e5e5e5;
+    }
+
+    .airdrop-actions button {
+      background: none;
+      border: none;
+      padding: 7px 0;
+      font-size: 0.68rem;
+      color: #007aff;
+      cursor: pointer;
+      font-family: 'Inter', sans-serif;
+    }
+
+    .airdrop-actions button:first-child { border-right: 1px solid #e5e5e5; color: #555; }
+    .airdrop-actions button:last-child { font-weight: 600; }
+
+    /* =========================================
+       WALKING CLAUDE / CLOUD BOT (BOTTOM EDGE)
+       ========================================= */
+    .bot-track {
+      position: fixed;
+      bottom: 8px;
+      left: 0;
+      width: 100vw;
+      height: 54px;
+      pointer-events: none;
+      z-index: 90;
+    }
+
+    .walking-bot {
+      position: absolute;
+      bottom: 4px;
+      left: 0;
+      width: 44px;
+      height: 44px;
+      pointer-events: auto;
+      cursor: pointer;
+      animation: patrol 26s linear infinite;
+    }
+
+    .bot-body {
+      width: 100%;
+      height: 100%;
+      animation: waddle 0.45s ease-in-out infinite alternate;
+      transition: transform 0.2s var(--bounce);
+    }
+
+    .walking-bot:hover {
+      animation-play-state: paused;
+    }
+
+    .walking-bot:hover .bot-body {
+      transform: translateY(-10px) scale(1.12);
+    }
+
+    @keyframes patrol {
+      0%   { left: 4%; transform: scaleX(1); }
+      48%  { left: 90%; transform: scaleX(1); }
+      50%  { left: 90%; transform: scaleX(-1); }
+      98%  { left: 4%; transform: scaleX(-1); }
+      100% { left: 4%; transform: scaleX(1); }
+    }
+
+    @keyframes waddle {
+      0%   { transform: translateY(0) rotate(-3deg); }
+      100% { transform: translateY(-4px) rotate(3deg); }
+    }
+
+    /* =========================================================
+       LAYOUT STATE 1: CHAOS MODE (Default)
+       ========================================================= */
+    #canvas[data-mode="chaos"] .hero-text {
+      left: 50%; top: 44%; transform: translate(-50%, -50%); text-align: center;
+    }
+    #canvas[data-mode="chaos"] .sf-sketch {
+      left: 4%; top: 6%; transform: rotate(-6deg);
+    }
+    #canvas[data-mode="chaos"] .terminal-card {
+      left: 3%; top: 42%; transform: rotate(3deg);
+    }
+    #canvas[data-mode="chaos"] .notebook {
+      left: -8%; top: 48%; transform: rotate(-24deg);
+    }
+    #canvas[data-mode="chaos"] .coffee-stain {
+      left: 19%; top: 26%; transform: scale(0.9); opacity: 0.8;
+    }
+    #canvas[data-mode="chaos"] .macropad {
+      left: 16%; top: 72%; transform: rotate(-10deg);
+    }
+    #canvas[data-mode="chaos"] .sticker-claude {
+      left: 23%; top: 10%; transform: rotate(8deg);
+    }
+    #canvas[data-mode="chaos"] .sticker-cursor {
+      left: 6%; top: 76%; transform: rotate(-12deg);
+    }
+    #canvas[data-mode="chaos"] .sticker-python {
+      left: 26%; top: 66%; transform: rotate(11deg);
+    }
+    #canvas[data-mode="chaos"] .vinyl-card {
+      left: 80%; top: 4%; transform: rotate(2deg);
+    }
+    #canvas[data-mode="chaos"] .folder-widget {
+      left: 77%; top: 38%; transform: rotate(-9deg);
+    }
+    #canvas[data-mode="chaos"] .airdrop-card {
+      left: 80%; top: 58%; transform: rotate(10deg);
+    }
+
+    /* =========================================================
+       LAYOUT STATE 2: CLEANUP MODE (Knolling Grid)
+       ========================================================= */
+    #canvas[data-mode="cleanup"] .hero-text {
+      left: 73%; top: 48%; transform: translate(-50%, -50%); text-align: right;
+    }
+    #canvas[data-mode="cleanup"] .sf-sketch {
+      left: 3%; top: 5%; transform: rotate(0deg);
+    }
+    #canvas[data-mode="cleanup"] .terminal-card {
+      left: 22%; top: 5%; transform: rotate(0deg);
+    }
+    #canvas[data-mode="cleanup"] .notebook {
+      left: -8%; top: 46%; transform: rotate(0deg);
+    }
+    #canvas[data-mode="cleanup"] .coffee-stain {
+      left: 10%; top: 64%; transform: scale(1); opacity: 0.9;
+    }
+    #canvas[data-mode="cleanup"] .macropad {
+      left: 27%; top: 48%; transform: rotate(0deg);
+    }
+    #canvas[data-mode="cleanup"] .sticker-claude {
+      left: 73%; top: 6%; transform: rotate(0deg);
+    }
+    #canvas[data-mode="cleanup"] .sticker-cursor {
+      left: 73%; top: 14%; transform: rotate(0deg);
+    }
+    #canvas[data-mode="cleanup"] .sticker-python {
+      left: 85%; top: 6%; transform: rotate(0deg);
+    }
+    #canvas[data-mode="cleanup"] .vinyl-card {
+      left: 44%; top: 5%; transform: rotate(-90deg);
+    }
+    #canvas[data-mode="cleanup"] .airdrop-card {
+      left: 69%; top: 67%; transform: rotate(0deg);
+    }
+    #canvas[data-mode="cleanup"] .folder-widget {
+      left: 84%; top: 70%; transform: rotate(0deg);
+    }
+
+    /* =========================================================
+       LAYOUT STATE 3: NOTEBOOK MODE (Focused)
+       ========================================================= */
+    #canvas[data-mode="notebook"] .hero-text {
+      left: 50%; top: 44%; transform: translate(-50%, -50%); text-align: center;
+    }
+    #canvas[data-mode="notebook"] .notebook {
+      left: 50%; top: 44%; transform: translate(-50%, -50%) rotate(-20deg) scale(1.25);
+    }
+    #canvas[data-mode="notebook"] .sf-sketch {
+      left: 14%; top: 12%; transform: rotate(-10deg);
+    }
+    #canvas[data-mode="notebook"] .terminal-card {
+      left: 12%; top: 54%; transform: rotate(4deg);
+    }
+    #canvas[data-mode="notebook"] .airdrop-card {
+      left: 72%; top: 58%; transform: rotate(-5deg);
+    }
+    #canvas[data-mode="notebook"] .vinyl-card {
+      left: 71%; top: 10%; transform: rotate(12deg) scale(0.95);
+    }
+    #canvas[data-mode="notebook"] .coffee-stain {
+      left: 66%; top: 44%; transform: scale(0.9); opacity: 0.85;
+    }
+    /* Hide extra clutter cleanly in Notebook Mode */
+    #canvas[data-mode="notebook"] .macropad,
+    #canvas[data-mode="notebook"] .sticker,
+    #canvas[data-mode="notebook"] .folder-widget {
+      opacity: 0;
+      pointer-events: none;
+      transform: scale(0.75);
+    }
+
+    body {width:100%;height:auto;overflow-x:clip;overflow-y:auto;user-select:text}
+    #canvas {width:100%;height:100svh;min-height:570px;isolation:isolate}
+    .mode-dock {position:absolute}
+    .work-entry {display:inline-block;margin-top:15px;color:var(--ink);font-size:.8rem;text-underline-offset:4px;pointer-events:auto}
+    .work-entry:focus-visible,.mode-btn:focus-visible {outline:2px solid #2563eb;outline-offset:3px}
+    @media(max-width:720px){
+      #canvas[data-mode] .hero-text {width:min(90%,460px);left:50%;top:45%;text-align:center;transform:translate(-50%,-50%)}
+      .hero-text h1 {font-size:clamp(2.7rem,12vw,4rem)}
+      #canvas .bio br {display:none}
+      #canvas[data-mode] .desk-item:not(.hero-text) {transform-origin:top left}
+      #canvas[data-mode] .sf-sketch {left:-12px;top:4%;transform:scale(.55) rotate(-6deg)}
+      #canvas[data-mode] .vinyl-card {left:auto;right:-12px;top:4%;transform-origin:top right;transform:scale(.54) rotate(4deg)}
+      #canvas[data-mode] .terminal-card {left:-5px;top:72%;transform:scale(.56) rotate(-3deg)}
+      #canvas[data-mode] .folder-widget {left:auto;right:-8px;top:68%;transform-origin:top right;transform:scale(.6) rotate(5deg)}
+      #canvas[data-mode] .notebook {left:-130px;top:68%;transform:scale(.60) rotate(-18deg)}
+      #canvas[data-mode="notebook"] .notebook {left:50%;top:45%;transform-origin:center;transform:translate(-50%,-50%) rotate(-12deg) scale(.90)}
+      #canvas[data-mode="cleanup"] .terminal-card {left:1%;top:68%;transform:scale(.56)}
+      #canvas[data-mode="cleanup"] .sf-sketch {left:6%;transform:scale(.55)}
+      #canvas[data-mode] .coffee-stain,#canvas[data-mode] .macropad,#canvas[data-mode] .sticker,#canvas[data-mode] .airdrop-card {display:none}
+      .mode-dock {bottom:14px}
+    }
+    @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}}
+  </style>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <header id="canvas" data-mode="chaos">
+
+    <!-- Center Typography -->
+    <section class="desk-item hero-text">
+      <h1>Manasvin Surya</h1>
+      <div class="role">LLM inference and ML engineering</div>
+      <div class="grammar">M.S. ECE · UC San Diego · March 2027</div>
+      <p class="bio">I make ML systems faster, one bottleneck at a time.</p>
+      <a class="work-entry" href="#work">Selected work ↓</a>
+    </section>
+
+    <!-- Open Grid Notebook -->
+    <div class="desk-item notebook" aria-hidden="true"></div>
+
+    <!-- Coffee Ring Stain -->
+    <div class="desk-item coffee-stain" aria-hidden="true"></div>
+
+    <!-- San Francisco Skyline Sketch -->
+    <div class="desk-item sf-sketch" data-sound="paper" title="San Francisco, CA">
+      <svg viewBox="0 0 200 92" width="100%" height="auto" fill="none" stroke="#3b342e" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+        <!-- Fog / Clouds -->
+        <path d="M12 20 Q22 14 34 20 M148 16 Q160 10 174 16" stroke="#a69a8b" stroke-width="1" />
+        <!-- Golden Gate Bridge -->
+        <path d="M10 74 L10 38 M48 74 L48 38" stroke="#b8543a" stroke-width="2" />
+        <path d="M6 48 L14 48 M6 58 L14 58 M44 48 L52 48 M44 58 L52 58" stroke="#b8543a" stroke-width="1.2" />
+        <path d="M2 66 Q29 42 56 66" stroke="#b8543a" stroke-width="1.2" />
+        <path d="M10 38 Q29 64 48 38" stroke="#b8543a" stroke-width="1.4" />
+        <line x1="2" y1="66" x2="62" y2="66" stroke="#b8543a" stroke-width="1.5" />
+        <!-- City Buildings -->
+        <rect x="68" y="54" width="12" height="20" />
+        <rect x="83" y="46" width="14" height="28" />
+        <!-- Transamerica Pyramid -->
+        <polygon points="102,74 113,22 124,74" fill="#ebe3d5" />
+        <line x1="113" y1="22" x2="113" y2="14" />
+        <!-- Mid-rise -->
+        <rect x="128" y="50" width="13" height="24" />
+        <!-- Salesforce Tower -->
+        <path d="M146 74 L148 26 Q155 18 162 26 L164 74 Z" fill="#ebe3d5" />
+        <line x1="150" y1="36" x2="160" y2="36" stroke-width="0.9" />
+        <line x1="149" y1="48" x2="161" y2="48" stroke-width="0.9" />
+        <line x1="149" y1="60" x2="161" y2="60" stroke-width="0.9" />
+        <!-- Coit / Right buildings -->
+        <rect x="169" y="56" width="11" height="18" />
+        <rect x="183" y="48" width="9" height="26" />
+        <!-- Bay Waterline -->
+        <path d="M4 76 Q50 73 100 76 T196 76" stroke="#8c7f70" stroke-width="1.2" />
+        <path d="M22 82 L54 82 M112 83 L148 83" stroke="#b5aa9c" stroke-width="1" />
+      </svg>
+      <div class="sf-caption">
+        <span>SF Skyline</span>
+        <span class="sf-coords">37.7749° N, 122.4194° W</span>
+      </div>
+    </div>
+
+    <!-- Claude Code / LLM Inference Terminal -->
+    <div class="desk-item terminal-card" data-sound="type">
+      <div class="terminal-bar">
+        <span class="dot r"></span>
+        <span class="dot y"></span>
+        <span class="dot g"></span>
+        <span class="terminal-title">vLLM — evaluator</span>
+      </div>
+      <div class="terminal-body">
+        <div><span class="term-prompt">❯</span> python bench.py --batch 64</div>
+        <div class="term-dim">✦ Profiling autoregressive decode...</div>
+        <div><span class="term-green">✓</span> Batch latency: <strong>7.0s → 4.3s</strong></div>
+        <div><span class="term-prompt">❯</span> python bench.py<span class="cursor-blink"></span></div>
+      </div>
+    </div>
+
+    <!-- Mechanical 2x2 Macro Pad -->
+    <div class="desk-item macropad" aria-label="Mechanical Macro Pad">
+      <div class="keycap" data-sound="thock">⌘</div>
+      <div class="keycap accent" data-sound="thock">✦</div>
+      <div class="keycap" data-sound="thock">C</div>
+      <div class="keycap" data-sound="thock">V</div>
+    </div>
+
+    <!-- Die-Cut Tech Stickers -->
+    <div class="desk-item sticker sticker-claude" data-sound="paper">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+        <path d="M12 2L14.5 9.5L22 12L14.5 14.5L12 22L9.5 14.5L2 12L9.5 9.5L12 2Z" fill="#d97757"/>
+      </svg>
+      <span>Claude</span>
+    </div>
+
+    <div class="desk-item sticker sticker-cursor" data-sound="paper">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+        <path d="M4 3L20 11L12.5 13.5L10 21L4 3Z" fill="#18181b" stroke="#18181b" stroke-width="1.5" stroke-linejoin="round"/>
+      </svg>
+      <span>Cursor</span>
+    </div>
+
+    <div class="desk-item sticker sticker-python" data-sound="paper">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+        <path d="M12 3C8.5 3 8.5 5 8.5 5V7.5H12.5V8.5H6.5C6.5 8.5 4 8.5 4 12C4 15.5 6.5 15.5 6.5 15.5H8V13.5C8 13.5 8 11.5 10 11.5H14C14 11.5 15.5 11.5 15.5 10V5C15.5 5 15.5 3 12 3Z" fill="#3776ab"/>
+        <path d="M12 21C15.5 21 15.5 19 15.5 19V16.5H11.5V15.5H17.5C17.5 15.5 20 15.5 20 12C20 8.5 17.5 8.5 17.5 8.5H16V10.5C16 10.5 16 12.5 14 12.5H10C10 12.5 8.5 12.5 8.5 14V19C8.5 19 8.5 21 12 21Z" fill="#ffd343"/>
+      </svg>
+      <span>Python</span>
+    </div>
+
+    <!-- Vinyl Record Player Card -->
+    <button type="button" class="desk-item vinyl-card" id="record" aria-label="Play an eight-second preview of I Ain’t Worried by OneRepublic" aria-controls="record-player" aria-expanded="false">
+      <span class="vinyl-disc" aria-hidden="true"><span class="vinyl-label"></span></span>
+      <span class="vinyl-meta"><span>OneRepublic</span><strong>I Ain’t Worried</strong><span>Play 8-second preview</span></span>
+    </button>
+
+    <!-- Blue macOS Folder (Files pop out on hover) -->
+    <div class="desk-item folder-widget" data-sound="folder">
+      <div class="folder-back">
+        <div class="pop-file file-1">lora.pt</div>
+        <div class="pop-file file-2">vllm.py</div>
+        <div class="pop-file file-3">notes.md</div>
+        <div class="folder-front"></div>
+      </div>
+      <span class="folder-name">weights_final</span>
+    </div>
+
+    <!-- Apple AirDrop Card -->
+    <div class="desk-item airdrop-card" data-sound="airdrop">
+      <div class="airdrop-header">
+        <strong>AirDrop</strong>
+        <span>Manasvin would like to share a photo</span>
+      </div>
+      <div class="airdrop-preview"></div>
+      <div class="airdrop-actions">
+        <button type="button">Decline</button>
+        <button type="button">Accept</button>
+      </div>
+    </div>
+
+    <!-- Animated Walking Claude / Cloud Bot -->
+    <div class="bot-track">
+      <div class="walking-bot" id="walkingBot" data-sound="chirp" title="Hi! I'm patrolling the inference cluster">
+        <div class="bot-body">
+          <svg viewBox="0 0 40 40" width="100%" height="100%">
+            <!-- Cute Terracotta Pixel/Cloud Bot -->
+            <rect x="18" y="4" width="4" height="5" rx="1" fill="#d97757" />
+            <circle cx="20" cy="4" r="2.5" fill="#f59e0b" />
+            <!-- Rounded Cloud-like Body -->
+            <rect x="6" y="10" width="28" height="20" rx="8" fill="#d97757" />
+            <!-- Screen / Face -->
+            <rect x="10" y="14" width="20" height="11" rx="4" fill="#1f1e1d" />
+            <!-- Eyes -->
+            <circle cx="16" cy="19.5" r="2" fill="#fef3c7" />
+            <circle cx="24" cy="19.5" r="2" fill="#fef3c7" />
+            <!-- Little Legs -->
+            <rect x="12" y="30" width="4" height="6" rx="2" fill="#b8543a" />
+            <rect x="24" y="30" width="4" height="6" rx="2" fill="#b8543a" />
+          </svg>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mode Switcher Dock -->
+    <nav class="mode-dock" aria-label="Desk Layout Modes">
+      <button class="mode-btn active" data-set-mode="chaos" title="Chaos Mode">
+        <svg viewBox="0 0 24 24">
+          <path d="M5 7h14l-1.5 13h-11z" />
+          <path d="M4 7h16M7 4h10l1 3H6z" />
+          <path d="M6 12h12" />
+        </svg>
+      </button>
+
+      <button class="mode-btn" data-set-mode="cleanup" title="Cleanup Mode">
+        <svg viewBox="0 0 24 24">
+          <path d="M12 3v10" />
+          <path d="M6 13h12l2 7H4z" />
+          <path d="M9 13v7M15 13v7" />
+        </svg>
+      </button>
+
+      <button class="mode-btn" data-set-mode="notebook" title="Notebook Mode">
+        <svg viewBox="0 0 24 24">
+          <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+        </svg>
+      </button>
+    </nav>
+
+  </header>
+
+<div class="portfolio-details"><svg class="sprites" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
+<symbol id="folder" viewBox="0 0 24 24"><path d="M3 7V5.5a1 1 0 0 1 1-1h5l2 2h8a1 1 0 0 1 1 1v2M3 8.5h18l-2.3 10.8H4.2L3 8.5Z"/></symbol>
+<symbol id="paper" viewBox="0 0 24 24"><path d="M6 2.5h8l4.5 4.6v14H6zm8 .8v4.4h4M9.2 11h6.3m-6.3 3.2h6.3m-6.3 3.1h4.2"/></symbol>
+<symbol id="mail" viewBox="0 0 24 24"><rect x="2.6" y="5.2" width="18.8" height="14" rx="2"/><path d="m3.4 6.4 8.6 7 8.6-7"/></symbol>
+<symbol id="chip" viewBox="0 0 24 24"><rect x="5.5" y="5.5" width="13" height="13" rx="2"/><rect x="9" y="9" width="6" height="6" rx=".5"/><path d="M8 2v3m4-3v3m4-3v3M8 19v3m4-3v3m4-3v3M2 8h3m-3 4h3m-3 4h3m14-8h3m-3 4h3m-3 4h3"/></symbol>
+<symbol id="notes" viewBox="0 0 24 24"><path d="M5 3h13a1 1 0 0 1 1 1v16H5zM8 3v17M3 7h4m-4 5h4m-4 5h4m4-9h5m-5 4h5"/></symbol>
+</defs></svg><main class="page">
+<section class="now" aria-labelledby="now-title"><div class="section-name"><span class="mark ink-green">✳</span><h2 id="now-title">Currently learning</h2></div><p>How LLM serving systems decide where to run a request when its KV cache is already on another GPU.</p></section>
+<section id="work" aria-labelledby="work-title"><div class="section-name"><span class="mark ink-rust">▸</span><h2 id="work-title">Selected work</h2></div>
+<div class="work-layout">
+  <div class="work-list" id="work-list">
+    <a href="#linkedin" class="work-row" data-project="linkedin"><span class="thumb linkedin" aria-hidden="true">in</span><span class="row-copy"><strong>LinkedIn</strong><span>Fine-tuning and serving a skill-level candidate evaluator</span><small>7.0s to 4.3s per batch of 64</small></span><span class="row-icon" aria-hidden="true">+</span></a>
+    <article class="case" id="linkedin" tabindex="-1"><div class="sheet blue-sheet"><span class="tape"></span><div class="sheet-top">LinkedIn <span>Batch size 64</span></div><h3>Faster candidate evaluation</h3><table><thead><tr><th scope="col">Metric</th><th scope="col">Before</th><th scope="col">After</th></tr></thead><tbody><tr><th scope="row">Avg. batch latency</th><td>7.0 s</td><td>4.3 s</td></tr><tr><th scope="row">Macro-F1</th><td>0.84</td><td>0.93</td></tr></tbody></table><p class="caption">Macro-F1 across match, partial match and no match.</p></div>
+      <p><strong>AI/ML Engineering Intern</strong><br>Mountain View, CA · June 2026 to September 2026</p>
+      <p>I replaced a hosted few-shot candidate evaluator for LinkedIn Talent Marketplace with a self-hosted Qwen3-4B model. I owned the two-stage pipeline from data curation and LoRA fine-tuning in Flyte through vLLM serving and a production A/B test.</p>
+      <p>I broke job requirements into 14 atomic qualification types. The graph represented skills as nodes, modifiers as edges and compound requirements with Boolean logic. I curated 4,100 human-labelled qualification and candidate pairs from 60 live job postings and skills demonstrated in interviews.</p>
+      <p>Profiling batched inference showed that autoregressive decoding took the most time. I added n-gram speculative decoding, prefix caching and constrained decoding via logit biasing in vLLM. Average latency per batch fell <strong>39%</strong>.</p>
+      <p><em>Disaggregated Candidate Evaluation Framework at Skill Level</em> is a LinkedIn patent submission currently under review.</p>
+    </article>
+    <a href="#cmu" class="work-row" data-project="cmu"><span class="thumb cmu" aria-hidden="true">CMU</span><span class="row-copy"><strong>Carnegie Mellon · Xu Labs</strong><span>Scaling cryo-ET inference across eight GPUs</span><small>About 300 to 40 min processing</small></span><span class="row-icon" aria-hidden="true">+</span></a>
+    <article class="case" id="cmu" tabindex="-1"><div class="sheet green-sheet"><span class="tape"></span><div class="sheet-top">Xu Labs <span>2 nodes · Slurm</span></div><h3>Keeping eight GPUs fed</h3><div class="bars"><div><span>1 A100</span><b style="--bar:100%"></b><em>~300 min</em></div><div><span>8 A100s</span><b style="--bar:13.33%"></b><em>~40 min</em></div></div><p class="caption">Processing was 7.5x faster than on one A100, with 93.7% scaling efficiency. Timings exclude data staging and result aggregation.</p></div>
+      <p><strong>Machine Learning Research Intern</strong><br>Xu Labs, Carnegie Mellon University<br>Pittsburgh, PA · January 2024 to March 2024</p>
+      <p>I built a PyTorch inference pipeline for 3D cryo-ET subtomogram analysis. I used Slurm to partition the workload across eight A100 GPUs on two compute nodes.</p>
+      <p>As I scaled to two nodes, DataLoader wait times rose and GPU utilisation fell. I traced the bottleneck to saturated shared storage, staged data locally on each node and improved workload sharding.</p>
+    </article>
+    <a href="#samsung" class="work-row" data-project="samsung">
+      <span class="thumb sam" aria-hidden="true">S</span>
+      <span class="row-copy"><strong>Samsung Research Institute</strong><span>Quantising Llama-7B for faster decoding</span><small>23% lower p95 time per output token</small></span>
+      <span class="row-icon" aria-hidden="true">+</span>
+    </a>
+    <article class="case" id="samsung" tabindex="-1">
+      <div class="sheet amber-sheet"><span class="tape"></span>
+        <div class="sheet-top">Samsung Research <span>Llama-7B</span></div>
+        <h3>Faster decoding and better question answering</h3>
+        <dl class="results">
+          <div><dt>p95 time per output token</dt><dd>23% lower</dd></div>
+          <div><dt>ROUGE-L on SQuAD</dt><dd>21% higher</dd></div>
+        </dl>
+        <p class="caption">The latency result measures GPTQ quantisation. The question-answering score compares LoRA fine-tuning with the baseline.</p>
+      </div>
+      <p><strong>Machine Learning Researcher</strong><br>Bangalore, India · August 2022 to February 2023</p>
+      <p>I fine-tuned Llama-7B with LoRA for question answering on SQuAD. Training about 1% of the model’s parameters improved ROUGE-L by <strong>21%</strong> over the baseline.</p>
+      <p>I quantised Llama-7B weights from FP16 to INT4 with GPTQ, using automatically selected WikiData calibration samples. On an NVIDIA A100 40GB, the INT4 model cut p95 time per output token by <strong>23%</strong> versus FP16.</p>
+    </article>
+  </div><div id="case-slot" class="case-slot" aria-live="polite"></div>
+</div></section>
+<section class="other" aria-labelledby="other-title"><div class="section-name"><span class="mark ink-rust">⁕</span><h2 id="other-title">Other work</h2></div><div class="other-grid">
+  <article><span class="mini-stamp sc" aria-hidden="true">sc</span><div><h3>Standard Chartered GBS</h3>
+    <p><strong>Software Development Engineer</strong><br>Chennai, India · August 2024 to August 2025</p>
+    <p>I replaced spaCy with GPU-batched GLiNER in the KYC document review pipeline for compliance analysts. Average entity-extraction latency per document fell <strong>40%</strong> on production batches of 32.</p>
+    <p>For credit-data teams, I replaced few-shot text-to-SQL prompting with a RAG layer that grounded SQL generation in the database schema and validated queries. On production credit data, query accuracy reached <strong>88.2%</strong> and execution success reached <strong>84.7%</strong>.</p>
+    <p>I migrated legacy credit-scoring applications to containerised microservices, ported complex queries from Oracle to PostgreSQL and added retries, circuit breakers and graceful degradation to inference services.</p>
+  </div></article>
+  <article><span class="mini-stamp sc" aria-hidden="true">sc</span><div><h3>Standard Chartered GBS</h3>
+    <p><strong>Software Development Intern</strong><br>Bangalore, India · May 2023 to July 2023</p>
+    <p>I built the production RAG retrieval engine for an internal policy and FAQ chatbot. I split documents using recursive character chunking and integrated embedding-based search with an IVF+PQ index in FAISS.</p>
+    <p>On a 300-document evaluation set, answer classification reached <strong>0.89 macro F1</strong> across correct, partial and incorrect responses.</p>
+  </div></article>
+</div></section>
+<section class="other" id="open-source" aria-labelledby="open-source-title">
+  <div class="section-name"><span class="mark ink-green" aria-hidden="true">✳</span><h2 id="open-source-title">Open source contributions</h2></div>
+  <ul class="hackathon-list">
+    <li><div>
+      <h3>llm-d · Distributed LLM inference</h3>
+      <p><strong><a href="https://github.com/llm-d/llm-d-latency-predictor/pull/131" target="_blank" rel="noopener noreferrer">PR #131</a> submitted and under review</strong></p>
+      <p>I used measured decode speed per endpoint to predict latency. In an offline replay of 8,949 requests, median time per output token (TPOT) prediction error fell from <strong>15.9% to 5.7%</strong>. I added eight regression tests.</p>
+      <p>I measured a <strong>3.4x</strong> TPOT overestimate caused by chunk-based token counting under speculative decoding. I validated another contributor’s proposed correction in <a href="https://github.com/llm-d/llm-d-router/pull/5006" target="_blank" rel="noopener noreferrer">router PR #5006</a> and identified limitations in the fallback.</p>
+      <p>The AWQ and INT8 speed ratio changed from <strong>1.41x to 1.17x</strong> under load. Others reproduced my results upstream. The findings informed capacity-aware scoring and dispatch-time reservations in <a href="https://github.com/llm-d/llm-d-router/issues/4491" target="_blank" rel="noopener noreferrer">issue #4491</a>.</p>
+      <p>I authored <a href="https://github.com/llm-d/llm-d-latency-predictor/issues/129" target="_blank" rel="noopener noreferrer">predictor issue #129</a> and <a href="https://github.com/llm-d/llm-d-router/issues/4784" target="_blank" rel="noopener noreferrer">router RFC #4784</a> on latency prediction and scheduling for speculative decoding.</p>
+    </div></li>
+    <li><div>
+      <h3>AIBrix · Cost-aware routing</h3>
+      <p><strong>Evidence contributed and acknowledged</strong></p>
+      <p>I contributed measurements on load-dependent latency calibration, token-level telemetry and learned output-length prediction to the vLLM project’s <a href="https://github.com/vllm-project/aibrix/issues/3751" target="_blank" rel="noopener noreferrer">AIBrix RFC #3751</a>. The RFC author acknowledged my findings.</p>
+    </div></li>
+    <li><div>
+      <h3>ParoQuant · Quantisation support</h3>
+      <p><strong>Work in progress on <a href="https://github.com/manasvin24/paroquant" target="_blank" rel="noopener noreferrer">my fork</a></strong></p>
+      <p>I’m working on pairwise rotation quantisation for efficient inference with reasoning LLMs. On <a href="https://github.com/manasvin24/paroquant/tree/fix/fresh-install-compat" target="_blank" rel="noopener noreferrer">fix/fresh-install-compat</a>, I fixed fresh installs with current PyTorch and Transformers. On <a href="https://github.com/manasvin24/paroquant/tree/phi4-support" target="_blank" rel="noopener noreferrer">phi4-support</a>, I added vLLM fused-loader support for the Phi-3 and Phi-4 qkv_proj and gate_up_proj projections.</p>
+    </div></li>
+  </ul>
+</section>
+<section class="other" id="hackathon-wins" aria-labelledby="hackathon-title">
+  <div class="section-name"><span class="mark ink-rust" aria-hidden="true">✧</span><h2 id="hackathon-title">Hackathon wins</h2></div>
+  <ul class="hackathon-list">
+    <li><div><strong>Price War</strong><p>Diamond Hacks Ecommerce Solo Hack · San Diego</p></div><time datetime="2026-04">April 2026</time></li>
+    <li><div><strong>Vision Cart</strong><p>compiled-5 Future Interfaces · San Diego</p></div><time datetime="2026-03">March 2026</time></li>
+    <li><div><strong>BreadCrumb – Conference Companion</strong><p>SanD Hacks · San Diego</p></div><time datetime="2026-02">February 2026</time></li>
+    <li><div><strong>Neural Forecasting</strong><p>NSF HDR Scientific Modeling out of distribution · UCSD</p></div><time datetime="2026-01">January 2026</time></li>
+    <li><div><strong>Multi Agent System Design Architect</strong><p>SDx Vercel Hackathon · San Diego</p></div><time datetime="2026-01">January 2026</time></li>
+  </ul>
+</section>
+<section class="about" id="about" aria-labelledby="about-title"><div class="section-name"><span class="mark ink-green">⌘</span><h2 id="about-title">About</h2></div><div class="about-copy"><p>I’m Manasvin, an electrical and computer engineering master’s student at UC San Diego specializing in machine learning and data science. I like following a slow run across the stack. At LinkedIn, the bottleneck was token generation. At CMU, it was getting data to the GPUs.</p><p>I earned my B.Tech. in Electronics and Communication Engineering at NIT Trichy in May 2024. I finish my master’s in March 2027 and I’m looking for an early-career role in inference or ML infrastructure.</p></div></section>
+</main>
+<footer><div class="footer-inner"><h2>Hiring for inference or ML infrastructure?</h2><a class="email" href="mailto:mbj@ucsd.edu">mbj@ucsd.edu</a><nav aria-label="Contact and professional links"><a href="https://github.com/manasvin24">GitHub</a><a href="https://linkedin.com/in/manasvin-surya">LinkedIn</a><a href="assets/Manasvin-Surya-Resume.pdf" target="_blank" rel="noopener">Résumé PDF</a><a href="#canvas">Back to desk</a></nav>
+  <details class="guest-note"><summary>Leave your name</summary>
+    <form id="visitor-form"><label for="visitor-name">Let me know you stopped by. Only I can see your entry.</label>
+      <div><input id="visitor-name" name="name" placeholder="Your name" autocomplete="name" maxlength="80" required><button type="submit">Say hello</button></div>
+      <p role="status" id="visitor-status"></p>
+    </form>
+  </details><small class="visit-note">This site counts page views by approximate country.</small></div></footer></div>
+  <aside id="record-player" aria-label="Song preview" hidden>
+    <div class="record-top"><strong>I Ain’t Worried</strong><button type="button" id="close-record" aria-label="Close song preview">×</button></div>
+    <p id="record-status" role="status">Loading the player…</p><div id="spotify-slot"></div>
+    <a href="https://open.spotify.com/track/3o7fRP0dbeTZHTyos2YdIz" target="_blank" rel="noopener">Listen on Spotify</a>
+  </aside>
+  <script src="visitors.js" defer></script>
+  <script src="record.js" defer></script>
+  <script src="desk.js" defer></script>
+  <script>
+    // Drop your own .wav / .mp3 URLs here if you want custom audio files
+    const AUDIO_FILES = {
+      airdrop: null,
+      folder: null,
+      thock: null,
+      type: null,
+      paper: null,
+      chirp: null,
+      switch: null
+    };
+
+    const audioCache = {};
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    let ctx = null;
+
+    function getAudioCtx() {
+      if (!ctx) ctx = new AudioCtx();
+      if (ctx.state === "suspended") ctx.resume();
+      return ctx;
+    }
+
+    function playSynth(type) {
+      const audio = getAudioCtx();
+      const now = audio.currentTime;
+
+      if (type === "airdrop") {
+        [783.99, 1046.50].forEach((freq, i) => {
+          const osc = audio.createOscillator();
+          const gain = audio.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(freq, now + i * 0.11);
+          gain.gain.setValueAtTime(0.001, now + i * 0.11);
+          gain.gain.exponentialRampToValueAtTime(0.12, now + i * 0.11 + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.11 + 0.35);
+          osc.connect(gain);
+          gain.connect(audio.destination);
+          osc.start(now + i * 0.11);
+          osc.stop(now + i * 0.11 + 0.36);
+        });
+      } else if (type === "folder") {
+        const osc = audio.createOscillator();
+        const gain = audio.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(260, now);
+        osc.frequency.exponentialRampToValueAtTime(520, now + 0.08);
+        gain.gain.setValueAtTime(0.09, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+        osc.connect(gain);
+        gain.connect(audio.destination);
+        osc.start(now);
+        osc.stop(now + 0.11);
+      } else if (type === "thock") {
+        // Mechanical keyboard thock
+        const osc = audio.createOscillator();
+        const gain = audio.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(190, now);
+        osc.frequency.exponentialRampToValueAtTime(65, now + 0.045);
+        gain.gain.setValueAtTime(0.18, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
+        osc.connect(gain);
+        gain.connect(audio.destination);
+        osc.start(now);
+        osc.stop(now + 0.06);
+      } else if (type === "type") {
+        // Quick double keystroke
+        [0, 0.06].forEach((offset) => {
+          const osc = audio.createOscillator();
+          const gain = audio.createGain();
+          osc.type = "square";
+          osc.frequency.setValueAtTime(520 + offset * 800, now + offset);
+          gain.gain.setValueAtTime(0.025, now + offset);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.03);
+          osc.connect(gain);
+          gain.connect(audio.destination);
+          osc.start(now + offset);
+          osc.stop(now + offset + 0.035);
+        });
+      } else if (type === "chirp") {
+        // Friendly bot beep-boop
+        [587.33, 880].forEach((freq, i) => {
+          const osc = audio.createOscillator();
+          const gain = audio.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(freq, now + i * 0.07);
+          gain.gain.setValueAtTime(0.08, now + i * 0.07);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.07 + 0.08);
+          osc.connect(gain);
+          gain.connect(audio.destination);
+          osc.start(now + i * 0.07);
+          osc.stop(now + i * 0.07 + 0.09);
+        });
+      } else {
+        // Subtle paper / switch click
+        const osc = audio.createOscillator();
+        const gain = audio.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(520, now);
+        osc.frequency.exponentialRampToValueAtTime(220, now + 0.04);
+        gain.gain.setValueAtTime(0.06, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+        osc.connect(gain);
+        gain.connect(audio.destination);
+        osc.start(now);
+        osc.stop(now + 0.055);
+      }
+    }
+
+    function triggerSound(type) {
+      const url = AUDIO_FILES[type];
+      if (url) {
+        if (!audioCache[type]) audioCache[type] = new Audio(url);
+        audioCache[type].currentTime = 0;
+        audioCache[type].play().catch(() => {});
+      } else {
+        playSynth(type);
+      }
+    }
+
+    // Mode Switching
+    const canvas = document.getElementById("canvas");
+    const modeButtons = document.querySelectorAll("[data-set-mode]");
+    modeButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        canvas.setAttribute("data-mode", btn.getAttribute("data-set-mode"));
+        modeButtons.forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        triggerSound("switch");
+      });
+    });
+
+    // Hover & Click Sound Triggers
+    document.querySelectorAll("[data-sound]").forEach((el) => {
+      el.addEventListener("mouseenter", () => {
+        triggerSound(el.getAttribute("data-sound"));
+      });
+    });
+  </script>
+</body>
+</html>
