@@ -1,56 +1,64 @@
 (() => {
-  const rows = [...document.querySelectorAll('[data-project]')];
-  const cases = new Map(rows.map(row => [row.dataset.project, document.getElementById(row.dataset.project)]));
-  const slot = document.getElementById('case-slot');
   const narrow = matchMedia('(max-width:720px)');
-  let current = cases.has(location.hash.slice(1)) ? location.hash.slice(1) : 'linkedin';
 
-  function renderCases() {
-    for (const row of rows) {
-      const id = row.dataset.project;
-      const article = cases.get(id);
-      const selected = id === current;
-      if (narrow.matches || !selected) row.after(article);
-      else slot.append(article);
-      article.hidden = !selected;
-      row.classList.toggle('active', selected);
-      row.setAttribute('aria-controls', id);
-      if (selected) row.setAttribute('aria-current', 'true');
-      else row.removeAttribute('aria-current');
-      row.querySelector('.row-icon').textContent = selected ? '−' : '+';
-    }
-  }
+  function setupCases(layout) {
+    const section = layout.closest('section');
+    const slot = layout.querySelector('.case-slot');
+    const rows = [...layout.querySelectorAll('[data-project]')];
+    const cases = new Map(rows.map(row => [row.dataset.project, document.getElementById(row.dataset.project)]));
+    const first = rows[0].dataset.project;
+    let current = cases.has(location.hash.slice(1)) ? location.hash.slice(1) : first;
 
-  for (const row of rows) {
-    row.addEventListener('click', event => {
-      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-      event.preventDefault();
-      const id = row.dataset.project;
-      if (narrow.matches && id === current) {
-        current = '';
-        history.pushState(null, '', '#work');
-      } else {
-        current = id;
-        if (location.hash !== '#' + id) history.pushState(null, '', '#' + id);
+    function renderCases() {
+      if (!narrow.matches && !current) current = first;
+      for (const row of rows) {
+        const id = row.dataset.project;
+        const article = cases.get(id);
+        const selected = id === current;
+        if (narrow.matches || !selected) row.after(article);
+        else slot.append(article);
+        article.hidden = !selected;
+        row.classList.toggle('active', selected);
+        row.setAttribute('aria-controls', id);
+        row.setAttribute('aria-expanded', String(selected));
+        if (selected) row.setAttribute('aria-current', 'true');
+        else row.removeAttribute('aria-current');
+        row.querySelector('.row-icon').textContent = selected ? '−' : '+';
       }
-      renderCases();
-    });
-  }
-  function navigateCase() {
-    const id = location.hash.slice(1);
-    if (cases.has(id)) {
-      current = id;
-      renderCases();
-      if (narrow.matches) document.querySelector('[data-project="' + id + '"]').scrollIntoView();
-      else document.getElementById('work').scrollIntoView();
-    } else if (id === 'work') {
-      current = 'linkedin';
-      renderCases();
     }
-  }
-  window.addEventListener('hashchange', navigateCase);
-  narrow.addEventListener('change', renderCases);
-  document.documentElement.classList.add('js');
-  renderCases();
 
+    for (const row of rows) {
+      row.addEventListener('click', event => {
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        const id = row.dataset.project;
+        const previous = current;
+        current = narrow.matches && id === current ? '' : id;
+        const hash = '#' + (current || section.id);
+        if (location.hash !== hash) history.pushState(null, '', hash);
+        renderCases();
+        if (narrow.matches && previous && current && row.getBoundingClientRect().top < 0) {
+          row.scrollIntoView();
+        }
+      });
+    }
+
+    window.addEventListener('hashchange', () => {
+      const id = location.hash.slice(1);
+      if (cases.has(id)) {
+        current = id;
+        renderCases();
+        const row = rows.find(row => row.dataset.project === id);
+        (narrow.matches ? row : section).scrollIntoView();
+      } else if (id === section.id) {
+        current = first;
+        renderCases();
+      }
+    });
+    narrow.addEventListener('change', renderCases);
+    renderCases();
+  }
+
+  document.documentElement.classList.add('js');
+  document.querySelectorAll('.work-layout').forEach(setupCases);
 })();

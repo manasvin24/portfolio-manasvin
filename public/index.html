@@ -977,6 +977,92 @@
     </article>
   </div><div id="case-slot" class="case-slot" aria-live="polite"></div>
 </div></section>
+<section id="open-source" aria-labelledby="open-source-title">
+  <div class="section-name"><span class="mark ink-green" aria-hidden="true">✳</span><h2 id="open-source-title">Open source contributions</h2></div>
+  <div class="work-layout">
+    <div class="work-list">
+      <a href="#llm-d" class="work-row" data-project="llm-d">
+        <span class="thumb llmd"><img src="assets/llm-d.png" width="41" height="46" alt="" loading="lazy"></span>
+        <span class="row-copy">
+          <strong>llm-d</strong>
+          <span>Predicting decode latency per endpoint</span>
+          <small>PR #131 · Under review</small>
+        </span>
+        <span class="row-icon" aria-hidden="true">+</span>
+      </a>
+      <article class="case" id="llm-d" tabindex="-1" aria-label="llm-d contribution">
+        <div class="sheet">
+          <div class="sheet-top">llm-d <a href="https://github.com/llm-d/llm-d-latency-predictor/pull/131" target="_blank" rel="noopener noreferrer">PR #131 · Under review</a></div>
+          <h3>Median TPOT prediction error</h3>
+          <div class="bars">
+            <div><span>Before</span><b style="--bar:100%"></b><em>15.9%</em></div>
+            <div><span>After</span><b style="--bar:35.85%"></b><em>5.7%</em></div>
+          </div>
+          <p class="caption">Offline replay of 8,949 requests · 8 regression tests</p>
+        </div>
+        <p>I used each endpoint’s measured decode speed to predict time per output token (TPOT). I submitted the change in PR #131.</p>
+        <p><strong>Speculative decoding.</strong> Chunk-based token counting overestimated TPOT by <strong>3.4x</strong>. I validated another contributor’s correction in <a href="https://github.com/llm-d/llm-d-router/pull/5006" target="_blank" rel="noopener noreferrer">router PR #5006</a> and identified where the fallback fell short.</p>
+        <p><strong>Routing under load.</strong> I measured the AWQ to INT8 speed ratio falling from <strong>1.41x to 1.17x</strong> under load. Others reproduced this upstream. The findings informed capacity-aware scoring and dispatch-time reservations in <a href="https://github.com/llm-d/llm-d-router/issues/4491" target="_blank" rel="noopener noreferrer">issue #4491</a>.</p>
+        <p>I also wrote <a href="https://github.com/llm-d/llm-d-latency-predictor/issues/129" target="_blank" rel="noopener noreferrer">predictor issue #129</a> and <a href="https://github.com/llm-d/llm-d-router/issues/4784" target="_blank" rel="noopener noreferrer">router RFC #4784</a> on latency prediction and scheduling for speculative decoding.</p>
+      </article>
+
+      <a href="#aibrix" class="work-row" data-project="aibrix">
+        <span class="thumb aibrix"><img src="assets/aibrix.png" width="61" height="61" alt="" loading="lazy"></span>
+        <span class="row-copy">
+          <strong>AIBrix <span class="project-owner"><img src="assets/vllm.svg" width="18" height="18" alt="" loading="lazy">vLLM Project</span></strong>
+          <span>Calibrating latency for cost-aware routing</span>
+          <small>RFC #3751 · Evidence acknowledged</small>
+        </span>
+        <span class="row-icon" aria-hidden="true">+</span>
+      </a>
+      <article class="case" id="aibrix" tabindex="-1" aria-label="AIBrix contribution">
+        <div class="sheet green-sheet">
+          <div class="sheet-top">AIBrix <a href="https://github.com/vllm-project/aibrix/issues/3751" target="_blank" rel="noopener noreferrer">RFC #3751</a></div>
+          <h3>Cost-aware routing</h3>
+          <dl class="results">
+            <div><dt>Latency</dt><dd>Calibration under load</dd></div>
+            <div><dt>Telemetry</dt><dd>Token level</dd></div>
+            <div><dt>Output length</dt><dd>Learned prediction</dd></div>
+          </dl>
+          <p class="caption">The RFC author acknowledged my evidence.</p>
+        </div>
+        <p>I contributed measurements to the vLLM project’s AIBrix routing proposal. I examined how to calibrate latency as load changes, what to measure per token and how to predict the number of tokens a request will generate.</p>
+      </article>
+
+      <a href="#paroquant" class="work-row" data-project="paroquant">
+        <span class="thumb paroquant" aria-hidden="true">
+          <svg viewBox="0 0 48 48" width="44" height="44">
+            <g fill="none" stroke-width="2.5">
+              <rect x="10" y="10" width="28" height="28" rx="4" stroke="#b07936"/>
+              <rect x="10" y="10" width="28" height="28" rx="4" stroke="#883f25" transform="rotate(45 24 24)"/>
+            </g>
+            <circle fill="#883f25" cx="24" cy="24" r="4"/>
+          </svg>
+        </span>
+        <span class="row-copy">
+          <strong>ParoQuant</strong>
+          <span>Loading quantised Phi models in vLLM</span>
+          <small>Personal fork · In progress</small>
+        </span>
+        <span class="row-icon" aria-hidden="true">+</span>
+      </a>
+      <article class="case" id="paroquant" tabindex="-1" aria-label="ParoQuant contribution">
+        <div class="sheet amber-sheet">
+          <div class="sheet-top">ParoQuant <a href="https://github.com/manasvin24/paroquant" target="_blank" rel="noopener noreferrer">My fork on GitHub</a></div>
+          <h3>Pairwise rotation quantisation</h3>
+          <dl class="results">
+            <div><dt>Fresh installs</dt><dd>PyTorch and Transformers</dd></div>
+            <div><dt>vLLM loader</dt><dd>Phi-3 and Phi-4</dd></div>
+          </dl>
+          <p class="caption">Work in progress on two branches of my fork.</p>
+        </div>
+        <p>I’m working on more efficient inference for reasoning LLMs. On <a href="https://github.com/manasvin24/paroquant/tree/fix/fresh-install-compat" target="_blank" rel="noopener noreferrer">fix/fresh-install-compat</a>, I fixed compatibility issues with current PyTorch and Transformers versions.</p>
+        <p>On <a href="https://github.com/manasvin24/paroquant/tree/phi4-support" target="_blank" rel="noopener noreferrer">phi4-support</a>, I added vLLM fused-loader support for the <code>qkv_proj</code> and <code>gate_up_proj</code> projections in Phi-3 and Phi-4.</p>
+      </article>
+    </div>
+    <div class="case-slot" aria-live="polite"></div>
+  </div>
+</section>
 <section class="other" aria-labelledby="other-title"><div class="section-name"><span class="mark ink-rust">⁕</span><h2 id="other-title">Other work</h2></div><div class="other-grid">
   <article><span class="mini-stamp sc" aria-hidden="true">sc</span><div><h3>Standard Chartered GBS</h3>
     <p><strong>Software Development Engineer</strong><br>Chennai, India · August 2024 to August 2025</p>
@@ -990,29 +1076,6 @@
     <p>On a 300-document evaluation set, answer classification reached <strong>0.89 macro F1</strong> across correct, partial and incorrect responses.</p>
   </div></article>
 </div></section>
-<section class="other" id="open-source" aria-labelledby="open-source-title">
-  <div class="section-name"><span class="mark ink-green" aria-hidden="true">✳</span><h2 id="open-source-title">Open source contributions</h2></div>
-  <ul class="hackathon-list">
-    <li><div>
-      <h3>llm-d · Distributed LLM inference</h3>
-      <p><strong><a href="https://github.com/llm-d/llm-d-latency-predictor/pull/131" target="_blank" rel="noopener noreferrer">PR #131</a> submitted and under review</strong></p>
-      <p>I used measured decode speed per endpoint to predict latency. In an offline replay of 8,949 requests, median time per output token (TPOT) prediction error fell from <strong>15.9% to 5.7%</strong>. I added eight regression tests.</p>
-      <p>I measured a <strong>3.4x</strong> TPOT overestimate caused by chunk-based token counting under speculative decoding. I validated another contributor’s proposed correction in <a href="https://github.com/llm-d/llm-d-router/pull/5006" target="_blank" rel="noopener noreferrer">router PR #5006</a> and identified limitations in the fallback.</p>
-      <p>The AWQ and INT8 speed ratio changed from <strong>1.41x to 1.17x</strong> under load. Others reproduced my results upstream. The findings informed capacity-aware scoring and dispatch-time reservations in <a href="https://github.com/llm-d/llm-d-router/issues/4491" target="_blank" rel="noopener noreferrer">issue #4491</a>.</p>
-      <p>I authored <a href="https://github.com/llm-d/llm-d-latency-predictor/issues/129" target="_blank" rel="noopener noreferrer">predictor issue #129</a> and <a href="https://github.com/llm-d/llm-d-router/issues/4784" target="_blank" rel="noopener noreferrer">router RFC #4784</a> on latency prediction and scheduling for speculative decoding.</p>
-    </div></li>
-    <li><div>
-      <h3>AIBrix · Cost-aware routing</h3>
-      <p><strong>Evidence contributed and acknowledged</strong></p>
-      <p>I contributed measurements on load-dependent latency calibration, token-level telemetry and learned output-length prediction to the vLLM project’s <a href="https://github.com/vllm-project/aibrix/issues/3751" target="_blank" rel="noopener noreferrer">AIBrix RFC #3751</a>. The RFC author acknowledged my findings.</p>
-    </div></li>
-    <li><div>
-      <h3>ParoQuant · Quantisation support</h3>
-      <p><strong>Work in progress on <a href="https://github.com/manasvin24/paroquant" target="_blank" rel="noopener noreferrer">my fork</a></strong></p>
-      <p>I’m working on pairwise rotation quantisation for efficient inference with reasoning LLMs. On <a href="https://github.com/manasvin24/paroquant/tree/fix/fresh-install-compat" target="_blank" rel="noopener noreferrer">fix/fresh-install-compat</a>, I fixed fresh installs with current PyTorch and Transformers. On <a href="https://github.com/manasvin24/paroquant/tree/phi4-support" target="_blank" rel="noopener noreferrer">phi4-support</a>, I added vLLM fused-loader support for the Phi-3 and Phi-4 qkv_proj and gate_up_proj projections.</p>
-    </div></li>
-  </ul>
-</section>
 <section class="other" id="hackathon-wins" aria-labelledby="hackathon-title">
   <div class="section-name"><span class="mark ink-rust" aria-hidden="true">✧</span><h2 id="hackathon-title">Hackathon wins</h2></div>
   <ul class="hackathon-list">
